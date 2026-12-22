@@ -34,8 +34,8 @@ ol{margin:14px 0 0;padding-left:20px;color:var(--fg);font-size:.92rem}li{margin:
 <script>
 var C={"apk": "https://sharma-store.onrender.com/SharmaStore.apk", "web": "", "wa": "https://wa.me/918409669577?text=Hi%2C%20I%20want%20to%20order%20from%20Sharma%20Kirana%20and%20General%20Store"},ua=navigator.userAgent||"",$=function(i){return document.getElementById(i)};
 var android=/Android/i.test(ua),ios=/iPhone|iPad|iPod/i.test(ua);
-if(android){$("and").hidden=false;$("dl").href=C.apk||"#";if(/FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(ua)||/; wv\)/.test(ua))$("inapp").style.display="block";}
+if(android){$("and").hidden=false;var fresh=function(){return (C.apk||"#")+"?t="+Date.now()};$("dl").href=fresh();$("dl").addEventListener("click",function(){$("dl").href=fresh()});if(C.apk&&!/FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(ua)&&!/; wv\)/.test(ua)&&!location.hash){setTimeout(function(){location.href=fresh()},1200)}if(/FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(ua)||/; wv\)/.test(ua))$("inapp").style.display="block";}
 else if(ios){$("ios").hidden=false;if(C.web)$("web").href=C.web;else $("web").hidden=true;}
-else{$("pc").hidden=false;if(C.apk){var a=document.createElement("a");a.className="btn";a.href=C.apk;a.textContent="Download for Android";$("pc").appendChild(a);}}
+else{$("pc").hidden=false;if(C.apk){var a=document.createElement("a");a.className="btn";a.href=C.apk+"?t="+Date.now();a.textContent="Download for Android";$("pc").appendChild(a);}}
 if(C.wa){$("wa").href=C.wa;$("wa").hidden=false;}
 </script></body></html>
