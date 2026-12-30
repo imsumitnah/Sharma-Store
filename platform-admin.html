@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Platform admin</title>
+<style>
+:root{--bg:#eef4f0;--card:#fff;--fg:#10261c;--muted:#5b6f64;--line:#d6e2da;--accent:#1f6b43;--on:#fff;--bad:#b3261e;--warn:#8a5a00;--soft:#e3efe7}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1511;--card:#13261d;--fg:#e6f2ea;--muted:#9bb2a5;--line:#244034;--accent:#3fae77;--on:#04150c;--bad:#ff8a80;--warn:#f0c36a;--soft:#183126}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left))}
+h1{font-size:1.35rem;margin:0}h2{font-size:1.05rem;margin:0 0 10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 14px;flex-wrap:wrap}
+.card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin-bottom:14px}
+label{display:grid;gap:4px;font-weight:600;font-size:.85rem;margin-bottom:10px}
+input,select,textarea{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);font:inherit}
+textarea{font:13px/1.4 ui-monospace,monospace}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:var(--accent);color:var(--on)}
+button.g{background:var(--soft);color:var(--fg)}button.d{background:var(--bad);color:#fff}button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:780px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.88rem}th{color:var(--muted);font-weight:600}
+tr.sel{background:var(--soft)}.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.75rem;font-weight:700;background:var(--soft)}.pill.on{background:var(--accent);color:var(--on)}.pill.off{background:var(--bad);color:#fff}.pill.wait{background:#f0c36a;color:#3a2800}
+.msg{padding:10px 12px;border-radius:10px;background:var(--soft);margin:8px 0}.msg.bad{background:var(--bad);color:#fff}
+.secret{font:14px ui-monospace,monospace;background:var(--bg);border:1.5px dashed var(--accent);border-radius:10px;padding:10px;margin:8px 0;user-select:all;word-break:break-all}
+.muted{color:var(--muted);font-size:.85rem}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{background:var(--soft);color:var(--fg)}.tabs button.on{background:var(--accent);color:var(--on)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><h1>Platform admin</h1><div class="row"><span class="muted" id="who"></span><button class="g" id="out" hidden>Sign out</button></div></div>
+
+ <div class="card" id="login">
+  <h2>Sign in</h2>
+  <p class="muted">Use the admin email and password you created in Supabase (Authentication &gt; Users) and added with <code>insert into platform_admins(email) values ('you@example.com')</code>.</p>
+  <div class="grid">
+   <label>Supabase project URL<input id="url" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
+   <label>Publishable (anon) key<input id="anon" placeholder="sb_publishable_..." autocomplete="off"></label>
+   <label>Admin email<input id="em" type="email" autocomplete="username"></label>
+   <label>Password<input id="pw" type="password" autocomplete="current-password"></label>
+  </div>
+  <button id="go">Sign in</button> <span class="muted" id="lmsg"></span>
+ </div>
+
+ <div id="app" hidden>
+  <div class="tabs" id="tabs"><button data-t="shops" class="on">Shops</button><button data-t="new">New shop</button><button data-t="reqs">Requests</button></div>
+
+  <div id="t-shops">
+   <div class="card">
+    <div class="row" style="justify-content:space-between"><h2>Shops <span class="muted" id="cnt"></span></h2><div class="row"><input id="q" placeholder="Search name, code, city, phone" style="min-width:240px"><button class="g" id="reload">Refresh</button></div></div>
+    <div class="tw"><table><thead><tr><th>Shop</th><th>Status</th><th>Paid until</th><th>Products</th><th>Orders 30d</th><th>Last order</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+   </div>
+   <div class="card" id="detail" hidden>
+    <h2 id="dtitle"></h2><div class="muted" id="dinfo"></div>
+    <div class="row" style="margin:12px 0">
+     <button data-a="renew30">Renew +30 days</button><button data-a="renew365">Renew +365 days</button>
+     <button class="g" data-a="toggle">Switch off</button><button class="g" data-a="lock">Pause seller only</button><button class="g" data-a="list">Hide from search</button>
+    </div>
+    <div class="row"><button class="g" data-a="rs">New seller code</button><button class="g" data-a="rk">New shop key</button></div>
+    <label style="margin-top:12px">Note (only you see this)<input id="note"></label><label>Message shown if the shop is switched off<input id="smsg"></label><button class="g" data-a="savenote">Save note and message</button>
+    <div id="dsecret"></div>
+    <h2 style="margin-top:18px">Products from a CSV</h2>
+    <p class="muted">Columns: <b>name, category, size, price, mrp, photo</b> (photo = full https link, optional). Extra optional columns: flavour, colour. First line is the header.</p>
+    <textarea id="csv" rows="7" placeholder="name,category,size,price,mrp,photo&#10;Aashirvaad Atta,Staples,5 kg,250,270,https://example.com/atta.jpg"></textarea>
+    <div class="row" style="margin:8px 0"><input type="file" id="csvf" accept=".csv,text/csv,text/plain" style="max-width:280px"><label style="margin:0;display:flex;grid-template:none;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="rep" style="width:auto"> Replace all existing products</label></div>
+    <div class="row"><button id="csvgo">Upload products to this shop</button><button class="g" id="csvdl">Download this shop's products as CSV</button></div>
+    <div id="csvmsg"></div>
+   </div>
+  </div>
+
+  <div id="t-new" hidden>
+   <div class="card"><h2>Create a shop</h2>
+    <div class="grid">
+     <label>Shop name *<input id="n_name"></label><label>Shop code (letters and digits, optional)<input id="n_code" placeholder="auto"></label>
+     <label>Owner name<input id="n_owner"></label><label>Owner phone<input id="n_phone" inputmode="tel"></label>
+     <label>City<input id="n_city"></label><label>Pincode<input id="n_pin" inputmode="numeric"></label>
+     <label>Address<input id="n_addr"></label><label>Free days<input id="n_days" type="number" value="30" min="0"></label>
+    </div>
+    <button id="mk">Create shop</button>
+    <div id="made"></div>
+   </div>
+  </div>
+
+  <div id="t-reqs" hidden><div class="card"><h2>Requests from shopkeepers</h2><div id="rq"><span class="muted">Loading…</span></div></div></div>
+ </div>
+</div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var S={url:"",anon:"",tok:"",shops:[],sel:null};
+  var ls={get:function(k){try{return localStorage.getItem(k)||""}catch(e){return ""}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+  var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+  $("url").value=ls.get("pa_url");$("anon").value=ls.get("pa_anon");$("em").value=ls.get("pa_em");
+  function base(){return S.url.replace(/\/+$/,"")}
+  function msg(el,t,bad){el.innerHTML='<div class="msg'+(bad?' bad':'')+'">'+esc(t)+'</div>'}
+  async function rpc(name,body){
+    var r=await fetch(base()+"/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:S.anon,Authorization:"Bearer "+S.tok,"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+    var t=await r.text(),j=null;try{j=t?JSON.parse(t):null}catch(e){}
+    if(r.status===401){signOut("Your session ended. Sign in again.");throw new Error("401")}
+    if(!r.ok)throw new Error((j&&(j.message||j.hint))||("HTTP "+r.status));
+    return j}
+  function signOut(m){S.tok="";$("app").hidden=true;$("login").hidden=false;$("out").hidden=true;$("who").textContent="";if(m)$("lmsg").textContent=m}
+  $("out").onclick=function(){signOut("")};
+  $("go").onclick=async function(){
+    S.url=$("url").value.trim();S.anon=$("anon").value.trim();var em=$("em").value.trim(),pw=$("pw").value;
+    if(!/^https:\/\//.test(S.url)||!S.anon||!em||!pw){$("lmsg").textContent="Fill in all four boxes.";return}
+    $("lmsg").textContent="Signing in…";
+    try{var r=await fetch(base()+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:S.anon,"Content-Type":"application/json"},body:JSON.stringify({email:em,password:pw})});
+      var j=await r.json();if(!r.ok||!j.access_token){$("lmsg").textContent="Wrong email or password.";return}
+      S.tok=j.access_token;ls.set("pa_url",S.url);ls.set("pa_anon",S.anon);ls.set("pa_em",em);$("pw").value="";
+      try{await rpc("dev_list_shops")}catch(e){ if(String(e.message)!=="401"){S.tok="";$("lmsg").textContent="This account is not a platform admin. Add its email to platform_admins.";return} return}
+      $("login").hidden=true;$("app").hidden=false;$("out").hidden=false;$("who").textContent=em;load()}
+    catch(e){$("lmsg").textContent="Could not reach the server."}};
+  document.querySelectorAll("#tabs button").forEach(function(b){b.onclick=function(){
+    document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x===b)});
+    ["shops","new","reqs"].forEach(function(t){$("t-"+t).hidden=(t!==b.dataset.t)});
+    if(b.dataset.t==="reqs")loadReqs()}});
+  function fmtD(d){return d?String(d).slice(0,10):"–"}
+  function stat(s){var exp=s.paid_until&&new Date(s.paid_until+"T00:00:00")<new Date(Date.now()-7*864e5);
+    if(!s.active)return '<span class="pill off">Off</span>';if(!s.activated)return '<span class="pill wait">Not activated</span>';if(exp)return '<span class="pill off">Expired</span>';if(s.seller_locked)return '<span class="pill wait">Seller paused</span>';return '<span class="pill on">Live</span>'}
+  async function load(){
+    try{S.shops=await rpc("dev_list_shops")||[]}catch(e){return}
+    draw()}
+  function draw(){
+    var q=$("q").value.toLowerCase().trim();
+    var L=S.shops.filter(function(s){return !q||[s.name,s.code,s.city,s.owner_phone,s.owner_name,s.seller_id].join(" ").toLowerCase().indexOf(q)>=0});
+    $("cnt").textContent="("+L.length+" of "+S.shops.length+")";
+    $("rows").innerHTML=L.map(function(s){return '<tr data-c="'+esc(s.code)+'"'+(S.sel===s.code?' class="sel"':'')+'><td><b>'+esc(s.name)+'</b><br><span class="muted">'+esc(s.code)+' · '+esc([s.city,s.pincode].filter(Boolean).join(" "))+'</span></td><td>'+stat(s)+'</td><td>'+fmtD(s.paid_until)+'</td><td>'+(s.products||0)+'</td><td>'+(s.orders_30d||0)+'</td><td>'+fmtD(s.last_order)+'</td><td><button class="g" data-open="'+esc(s.code)+'">Manage</button></td></tr>'}).join("")||'<tr><td colspan="7" class="muted">No shops yet. Create one in the New shop tab.</td></tr>'}
+  $("q").oninput=draw;$("reload").onclick=load;
+  $("rows").onclick=function(e){var b=e.target.closest("[data-open]");if(b)openShop(b.dataset.open)};
+  function cur(){return S.shops.find(function(s){return s.code===S.sel})}
+  function siteLink(c){return (location.origin&&location.origin!=="null"?location.origin:"https://YOUR-SITE")+"/download.html?s="+c}
+  function openShop(c){S.sel=c;var s=cur();if(!s)return;draw();$("detail").hidden=false;$("dsecret").innerHTML="";$("csvmsg").innerHTML="";
+    $("dtitle").textContent=s.name+" ("+s.code+")";
+    $("dinfo").innerHTML='Seller ID <b>'+esc(s.seller_id)+'</b> · owner '+esc(s.owner_name||"–")+' '+esc(s.owner_phone||"")+'<br>Customer link: <span class="secret" style="display:inline-block;margin:4px 0">'+esc(siteLink(s.code))+'</span>';
+    document.querySelector('[data-a="toggle"]').textContent=s.active?"Switch off":"Switch on";
+    document.querySelector('[data-a="lock"]').textContent=s.seller_locked?"Resume seller":"Pause seller only";
+    document.querySelector('[data-a="list"]').textContent=s.listed?"Hide from search":"Show in search";
+    $("note").value=s.note||"";$("smsg").value=s.message||"";$("detail").scrollIntoView({behavior:"smooth",block:"start"})}
+  function secrets(j){return '<div class="msg">Save these now. They are shown only once.</div><div class="secret">Shop code: '+esc(String(j.code||S.sel).toUpperCase())+(j.seller_id?'\nSeller ID: '+esc(j.seller_id):'')+(j.seller_code?'\nSeller code: '+esc(j.seller_code):'')+(j.shop_key?'\nShop key: '+esc(j.shop_key):'')+'</div><button class="g" data-copy="1">Copy</button>'}
+  document.addEventListener("click",function(e){var b=e.target.closest("[data-copy]");if(!b)return;var t=b.previousElementSibling.innerText;if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){b.textContent="Copied"}).catch(function(){})});
+  $("detail").onclick=async function(e){var b=e.target.closest("[data-a]");if(!b)return;var a=b.dataset.a,s=cur();if(!s)return;b.disabled=true;
+    try{
+      if(a==="renew30"||a==="renew365"){await rpc("dev_update_shop",{p_code:s.code,p_renew_days:a==="renew30"?30:365})}
+      else if(a==="toggle"){await rpc("dev_update_shop",{p_code:s.code,p_active:!s.active})}
+      else if(a==="lock"){await rpc("dev_update_shop",{p_code:s.code,p_locked:!s.seller_locked})}
+      else if(a==="list"){await rpc("dev_update_shop",{p_code:s.code,p_listed:!s.listed})}
+      else if(a==="savenote"){await rpc("dev_update_shop",{p_code:s.code,p_note:$("note").value,p_message:$("smsg").value})}
+      else if(a==="rs"||a==="rk"){
+        if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent="Tap again to confirm";b.disabled=false;setTimeout(function(){b.dataset.arm="";b.textContent=a==="rs"?"New seller code":"New shop key"},4000);return}
+        var j=await rpc("dev_reset_secrets",{p_code:s.code,p_seller_code:a==="rs",p_shop_key:a==="rk"});j.code=s.code;$("dsecret").innerHTML=secrets(j)}
+      var keep=S.sel;await load();S.sel=keep;if(a!=="rs"&&a!=="rk")openShop(keep)}catch(x){$("dsecret").innerHTML='<div class="msg bad">'+esc(x.message)+'</div>'}
+    b.disabled=false};
+  /* ---- CSV ---- */
+  function parseCsv(t){var rows=[],row=[],f="",q=false,i=0;t=String(t||"").replace(/^\uFEFF/,"");
+    for(;i<t.length;i++){var c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+      else if(c==='"')q=true;else if(c===","){row.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;row.push(f);f="";if(row.some(function(x){return x.trim()}))rows.push(row);row=[]}else f+=c}
+    row.push(f);if(row.some(function(x){return x.trim()}))rows.push(row);return rows}
+  function toProducts(text,startId){var r=parseCsv(text);if(r.length<2)return{err:"The CSV needs a header line and at least one product."};
+    var h=r[0].map(function(x){return x.trim().toLowerCase().replace(/[^a-z]/g,"")});
+    function ix(){for(var a=0;a<arguments.length;a++){var k=h.indexOf(arguments[a]);if(k>=0)return k}return -1}
+    var iN=ix("name","product","item"),iC=ix("category","cat"),iS=ix("size","packsize","unit"),iP=ix("price","sellingprice"),iM=ix("mrp"),iPh=ix("photo","image","img"),iF=ix("flavour","flavor"),iCo=ix("colour","color"),iD=ix("description","desc");
+    if(iN<0||iP<0)return{err:"The header must have at least the columns name and price."};
+    var out=[],bad=[],seen={},id=startId;
+    for(var k=1;k<r.length;k++){var x=r[k],nm=(x[iN]||"").trim(),pr=parseFloat(String(x[iP]||"").replace(/[^0-9.]/g,""));
+      if(nm.length<2||!(pr>0)){bad.push("line "+(k+1)+": "+(nm||"(no name)")+" needs a name and a price");continue}
+      var mrp=iM>=0?parseFloat(String(x[iM]||"").replace(/[^0-9.]/g,"")):0,size=iS>=0?(x[iS]||"").trim():"",fl=iF>=0?(x[iF]||"").trim():"",co=iCo>=0?(x[iCo]||"").trim():"";
+      var key=[nm,size,fl,co].join("|").toLowerCase();if(seen[key]){bad.push("line "+(k+1)+": "+nm+" is repeated");continue}seen[key]=1;
+      var p={id:id++,name:nm,cat:(iC>=0&&(x[iC]||"").trim())||"Other",unit:size||"1 pc",price:pr,mrp:mrp>pr?mrp:pr,img:"",more:[],out:false,desc:iD>=0?(x[iD]||"").trim():"",grp:"n:"+nm.toLowerCase()};
+      if(size)p.size=size;if(fl)p.flavour=fl;if(co)p.colour=co;
+      var ph=iPh>=0?(x[iPh]||"").trim():"";if(/^https:\/\//i.test(ph))p.img=ph;
+      out.push(p)}
+    return{items:out,bad:bad}}
+  $("csvf").onchange=function(e){var f=e.target.files[0];if(!f)return;var fr=new FileReader();fr.onload=function(){$("csv").value=String(fr.result)};fr.readAsText(f)};
+  $("csvgo").onclick=async function(){var s=cur();if(!s)return;var el=$("csvmsg");
+    if(!$("csv").value.trim()){msg(el,"Paste the CSV or choose a file first.",1);return}
+    var btn=$("csvgo");btn.disabled=true;
+    try{var old=await rpc("dev_get_catalog",{p_code:s.code})||{products:[],conf:{name:s.name}};var oldP=$("rep").checked?[]:(old.products||[]);
+      var mx=oldP.reduce(function(m,p){return Math.max(m,+p.id||0)},1000);
+      var r=toProducts($("csv").value,mx+1);if(r.err){msg(el,r.err,1);btn.disabled=false;return}
+      if(!r.items.length){msg(el,"No valid products found. "+r.bad.slice(0,5).join("; "),1);btn.disabled=false;return}
+      var have={};oldP.forEach(function(p){have[[p.name,p.unit,p.flavour||"",p.colour||""].join("|").toLowerCase()]=1});
+      var add=r.items.filter(function(p){return !have[[p.name,p.unit,p.flavour||"",p.colour||""].join("|").toLowerCase()]});
+      var data={products:oldP.concat(add),conf:old.conf||{name:s.name}};if(!data.conf.name)data.conf.name=s.name;
+      var n=await rpc("dev_set_catalog",{p_code:s.code,p_data:data});
+      el.innerHTML='<div class="msg">Done. '+add.length+' product'+(add.length===1?'':'s')+' added'+(r.items.length-add.length?', '+(r.items.length-add.length)+' skipped as already present':'')+'. The shop now has '+n+'. Customers see them straight away.'+(r.bad.length?'<br>Skipped: '+esc(r.bad.slice(0,6).join("; "))+(r.bad.length>6?" and "+(r.bad.length-6)+" more":""):"")+'</div>';
+      load()}catch(x){msg(el,x.message,1)}
+    btn.disabled=false};
+  $("csvdl").onclick=async function(){var s=cur();if(!s)return;try{var d=await rpc("dev_get_catalog",{p_code:s.code})||{products:[]};
+    var q=function(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+    var t="name,category,size,price,mrp,photo\n"+(d.products||[]).map(function(p){return [p.name,p.cat,p.unit,p.price,p.mrp,/^https:/.test(p.img||"")?p.img:""].map(q).join(",")}).join("\n");
+    $("csv").value=t;msg($("csvmsg"),"The shop's products are in the box above. Edit it and upload again (tick Replace all to swap the whole list).")}catch(x){msg($("csvmsg"),x.message,1)}};
+  /* ---- new shop ---- */
+  $("mk").onclick=async function(){var el=$("made"),nm=$("n_name").value.trim();if(nm.length<2){msg(el,"Enter the shop name.",1);return}
+    $("mk").disabled=true;
+    try{var j=await rpc("dev_create_shop",{p_name:nm,p_owner_name:$("n_owner").value,p_owner_phone:$("n_phone").value,p_city:$("n_city").value,p_pincode:$("n_pin").value,p_address:$("n_addr").value,p_days:parseInt($("n_days").value,10)||0,p_code:$("n_code").value});
+      el.innerHTML=secrets(j)+'<div class="msg">Customer link: '+esc(siteLink(j.code))+'<br>Next: give the shopkeeper the Seller ID, Seller code and Shop key. They open the app, enter the shop code, then log in from Account with the Seller ID and code, then type the Shop key to open the shop.</div>';
+      ["n_name","n_code","n_owner","n_phone","n_city","n_pin","n_addr"].forEach(function(i){$(i).value=""});load()}catch(x){msg(el,x.message,1)}
+    $("mk").disabled=false};
+  /* ---- requests ---- */
+  async function loadReqs(){var box=$("rq");try{var L=await rpc("dev_all_requests")||[];
+    box.innerHTML=L.length?L.map(function(r){return '<div class="card" style="box-shadow:none;border:1px solid var(--line)"><b>'+esc(r.shop_name)+'</b> <span class="muted">'+esc(r.kind)+(r.urgent?' · urgent':'')+' · '+esc(String(r.created_at).slice(0,10))+'</span><div style="margin:6px 0">'+esc(r.message)+'</div><div class="row"><select data-s="'+r.id+'">'+["new","started","in_progress","done","on_hold"].map(function(s){return '<option'+(s===r.status?' selected':'')+'>'+s+'</option>'}).join("")+'</select><input data-n="'+r.id+'" placeholder="Note to the shopkeeper" value="'+esc(r.dev_note||"")+'" style="flex:1;min-width:180px"><button class="g" data-save="'+r.id+'">Save</button></div></div>'}).join(""):'<span class="muted">No requests yet.</span>'}catch(e){msg(box,e.message,1)}}
+  $("rq").onclick=async function(e){var b=e.target.closest("[data-save]");if(!b)return;var id=b.dataset.save;b.disabled=true;
+    try{await rpc("dev_answer_request",{p_id:+id,p_status:document.querySelector('[data-s="'+id+'"]').value,p_note:document.querySelector('[data-n="'+id+'"]').value});b.textContent="Saved"}catch(x){b.textContent="Failed"}
+    setTimeout(function(){b.textContent="Save";b.disabled=false},1200)};
+})();
+</script>
+</body>
+</html>
