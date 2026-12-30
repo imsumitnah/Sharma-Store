@@ -44,7 +44,7 @@ tr.sel{background:var(--soft)}.pill{display:inline-block;padding:2px 8px;border-
  </div>
 
  <div id="app" hidden>
-  <div class="tabs" id="tabs"><button data-t="shops" class="on">Shops</button><button data-t="new">New shop</button><button data-t="reqs">Requests</button></div>
+  <div class="tabs" id="tabs"><button data-t="shops" class="on">Shops</button><button data-t="new">New shop</button><button data-t="reqs">Requests</button><button data-t="photos">Photos</button></div>
 
   <div id="t-shops">
    <div class="card">
@@ -83,6 +83,22 @@ tr.sel{background:var(--soft)}.pill{display:inline-block;padding:2px 8px;border-
   </div>
 
   <div id="t-reqs" hidden><div class="card"><h2>Requests from shopkeepers</h2><div id="rq"><span class="muted">Loading…</span></div></div></div>
+
+  <div id="t-photos" hidden>
+   <div class="card"><h2>Shared photo library</h2>
+    <p class="muted">One library for every shop. Name each file like the product, for example <b>lifebuoy-soap.jpg</b>. Shops get matching photos automatically when they import a CSV.</p>
+    <div id="phcount" class="muted">Counting…</div>
+    <h3>Upload photos</h3>
+    <input type="file" id="phf" accept="image/jpeg,image/png,image/webp" multiple>
+    <button id="phup">Upload</button>
+    <h3>Copy from your old project (no secret key needed)</h3>
+    <p class="muted">Works if the old bucket <b>product-photos</b> is public. Use the old project's URL and its publishable (anon) key. Photos already here are skipped.</p>
+    <div class="grid"><label>Old project URL<input id="phou" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
+    <label>Old publishable key<input id="phok" autocomplete="off"></label></div>
+    <button id="phcp">Copy photos</button> <button class="g" id="phst" hidden>Stop</button>
+    <div id="phmsg" style="margin-top:10px"></div>
+   </div>
+  </div>
  </div>
 </div>
 <script>
@@ -114,8 +130,8 @@ tr.sel{background:var(--soft)}.pill{display:inline-block;padding:2px 8px;border-
     catch(e){$("lmsg").textContent="Could not reach the server."}};
   document.querySelectorAll("#tabs button").forEach(function(b){b.onclick=function(){
     document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x===b)});
-    ["shops","new","reqs"].forEach(function(t){$("t-"+t).hidden=(t!==b.dataset.t)});
-    if(b.dataset.t==="reqs")loadReqs()}});
+    ["shops","new","reqs","photos"].forEach(function(t){$("t-"+t).hidden=(t!==b.dataset.t)});
+    if(b.dataset.t==="reqs")loadReqs();if(b.dataset.t==="photos")phCount()}});
   function fmtD(d){return d?String(d).slice(0,10):"–"}
   function stat(s){var exp=s.paid_until&&new Date(s.paid_until+"T00:00:00")<new Date(Date.now()-7*864e5);
     if(!s.active)return '<span class="pill off">Off</span>';if(!s.activated)return '<span class="pill wait">Not activated</span>';if(exp)return '<span class="pill off">Expired</span>';if(s.seller_locked)return '<span class="pill wait">Seller paused</span>';return '<span class="pill on">Live</span>'}
@@ -204,6 +220,54 @@ tr.sel{background:var(--soft)}.pill{display:inline-block;padding:2px 8px;border-
   $("rq").onclick=async function(e){var b=e.target.closest("[data-save]");if(!b)return;var id=b.dataset.save;b.disabled=true;
     try{await rpc("dev_answer_request",{p_id:+id,p_status:document.querySelector('[data-s="'+id+'"]').value,p_note:document.querySelector('[data-n="'+id+'"]').value});b.textContent="Saved"}catch(x){b.textContent="Failed"}
     setTimeout(function(){b.textContent="Save";b.disabled=false},1200)};
+
+  /* ---- shared photo library ---- */
+  var ph={stop:false};
+  function phSlug(n){var m=String(n).match(/^(.*?)(\.[a-z0-9]+)?$/i),b=(m[1]||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,""),e=(m[2]||".jpg").toLowerCase();if(e===".jpeg")e=".jpg";return b?b+e:""}
+  function phHead(){return {apikey:S.anon,Authorization:"Bearer "+S.tok}}
+  async function phList(url,key,tok){
+    var h={apikey:key,"Content-Type":"application/json"};if(tok)h.Authorization="Bearer "+tok;else if(!/^sb_/.test(key))h.Authorization="Bearer "+key;
+    var out=[],dirs=[""];
+    for(var di=0;di<dirs.length&&di<30;di++){var pre=dirs[di];
+      for(var off=0;off<20000;off+=1000){
+        var r=await fetch(url.replace(/\/+$/,"")+"/storage/v1/object/list/product-photos",{method:"POST",headers:h,body:JSON.stringify({prefix:pre,limit:1000,offset:off,sortBy:{column:"name",order:"asc"}})});
+        if(!r.ok)throw new Error("Could not list photos (HTTP "+r.status+")");
+        var j=await r.json();if(!Array.isArray(j))throw new Error("Could not list photos");
+        j.forEach(function(o){if(!o||!o.name)return;var path=pre?pre+"/"+o.name:o.name;
+          if(/\.(jpe?g|png|webp)$/i.test(o.name))out.push(path);else if(o.id===null&&!/\./.test(o.name)&&!pre)dirs.push(o.name)});
+        if(j.length<1000)break}}
+    return out}
+  async function phCount(){var el=$("phcount");try{var l=await phList(S.url,S.anon,S.tok);el.textContent=l.length+" photos in the library."}catch(e){el.textContent="Could not count photos: "+e.message+". Run photos-setup.sql if you have not."}}
+  async function phPut(name,blob,type){
+    var r=await fetch(base()+"/storage/v1/object/product-photos/"+name.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:Object.assign({"x-upsert":"true","Content-Type":type||"image/jpeg"},phHead()),body:blob});
+    if(!r.ok){var t="";try{t=(await r.json()).message}catch(e){}throw new Error(t||("HTTP "+r.status))}}
+  async function phPool(items,fn,prog){var i=0,done=0,bad=[];
+    async function w(){while(i<items.length&&!ph.stop){var it=items[i++];try{await fn(it)}catch(e){bad.push(String(it.name||it)+": "+e.message)}done++;prog(done,items.length,bad.length)}}
+    await Promise.all([w(),w(),w(),w()]);return bad}
+  $("phup").onclick=async function(){
+    var fs=[].slice.call($("phf").files),m=$("phmsg");if(!fs.length){msg(m,"Choose photos first.",1);return}
+    var items=fs.map(function(f){return {name:phSlug(f.name),f:f}}).filter(function(x){return x.name&&x.f.size<=5242880});
+    var skip=fs.length-items.length;ph.stop=false;$("phup").disabled=true;
+    var bad=await phPool(items,function(it){return phPut(it.name,it.f,it.f.type)},function(d,n,b){m.innerHTML='<div class="msg">Uploading '+d+' of '+n+(b?' · '+b+' failed':'')+'</div>'});
+    $("phup").disabled=false;m.innerHTML='<div class="msg'+(bad.length?' bad':'')+'">Done. '+(items.length-bad.length)+' uploaded'+(skip?', '+skip+' skipped (over 5 MB or bad name)':'')+(bad.length?'<br>Failed: '+esc(bad.slice(0,5).join("; ")):'')+'</div>';phCount()};
+  $("phcp").onclick=async function(){
+    var ou=$("phou").value.trim(),ok=$("phok").value.trim(),m=$("phmsg");
+    if(!/^https:\/\//.test(ou)||!ok){msg(m,"Enter the old project URL and its publishable key.",1);return}
+    if(ou.replace(/\/+$/,"")===S.url.replace(/\/+$/,"")){msg(m,"That is this project. Use the OLD project's URL.",1);return}
+    ph.stop=false;$("phcp").disabled=true;$("phst").hidden=false;msg(m,"Reading the old photo list…");
+    try{
+      var old=await phList(ou,ok,""),have={};(await phList(S.url,S.anon,S.tok)).forEach(function(p){have[p]=1});
+      var todo=old.filter(function(p){return !have[p.split("/").map(phSlug).join("/")]&&!have[p]}).map(function(p){return {name:p}});
+      if(!old.length){msg(m,"The old list is empty. Run sharma-photos-list.sql in the old project once, or check the URL and key.",1);throw 0}
+      var bad=await phPool(todo,async function(it){
+        var r=await fetch(ou.replace(/\/+$/,"")+"/storage/v1/object/public/product-photos/"+it.name.split("/").map(encodeURIComponent).join("/"));
+        if(!r.ok)throw new Error("read HTTP "+r.status);var b=await r.blob();
+        var nm=it.name.split("/").map(function(x,i,a){return i===a.length-1?phSlug(x):x}).join("/");
+        await phPut(nm,b,b.type)},function(d,n,b2){m.innerHTML='<div class="msg">Copying '+d+' of '+n+(b2?' · '+b2+' failed':'')+'</div>'});
+      m.innerHTML='<div class="msg'+(bad.length?' bad':'')+'">'+(ph.stop?'Stopped. ':'Done. ')+(todo.length-bad.length)+' copied, '+(old.length-todo.length)+' already here'+(bad.length?', '+bad.length+' failed (press Copy again to retry): '+esc(bad.slice(0,4).join("; ")):'')+'</div>'
+    }catch(e){if(e)msg(m,e.message,1)}
+    $("phcp").disabled=false;$("phst").hidden=true;phCount()};
+  $("phst").onclick=function(){ph.stop=true};
 })();
 </script>
 </body>
