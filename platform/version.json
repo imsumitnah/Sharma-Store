@@ -1,9 +1,9 @@
 {
-  "version": "1.13",
-  "build": 14,
+  "version": "1.14",
+  "build": 15,
   "date": "2027-01-02",
   "apk": "localshops.apk",
-  "size": 258605,
-  "sha256": "63ad49fe613c53c6c65a58b5ecba372b0da929e47d64f098366e351144d56100",
+  "size": 258609,
+  "sha256": "e80e53d59193dd2e855cb61f550583a06b701ff03ed298bc79abf2ec3ef17ad4",
   "apkNoGps": "localshops.apk"
 }
