@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Download Local Shops</title>
+<meta name="description" content="Download the Local Shops app. Order from your neighbourhood shop.">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f8f4e"><link rel="icon" href="data:image/png;base64,__ICON__">
+<style>
+:root{--bg:#f1faf4;--bg2:#ffffff;--fg:#10281b;--muted:#4d6657;--accent:#1f8f4e;--accent2:#2fa866;--card:rgba(255,255,255,.62);--bd:rgba(255,255,255,.85);--sh:rgba(22,110,64,.16);--soft:#e4f5ea}
+@media (prefers-color-scheme:dark){:root{--bg:#0c2a1b;--bg2:#0b1511;--fg:#e8f3ec;--muted:#9bb3a5;--card:rgba(30,70,48,.45);--bd:rgba(160,240,190,.16);--sh:rgba(0,0,0,.5);--soft:#16301f}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(165deg,var(--bg) 0%,var(--bg2) 55%,var(--bg) 100%);background-color:var(--bg2);padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left));position:relative;overflow-x:hidden}
+.orb{position:fixed;z-index:-1;border-radius:50%;filter:blur(30px);opacity:.55;pointer-events:none}.o1{width:70vmax;height:70vmax;left:-25vmax;top:-22vmax;background:radial-gradient(circle,rgba(47,168,102,.55),transparent 66%)}.o2{width:60vmax;height:60vmax;right:-28vmax;bottom:-18vmax;background:radial-gradient(circle,rgba(150,230,180,.6),transparent 66%)}
+main{max-width:520px;margin:0 auto;display:grid;gap:16px}
+.glass{background:var(--card);border:1px solid var(--bd);border-radius:26px;padding:22px 18px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),0 14px 40px var(--sh);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.hero{text-align:center;padding-top:26px}.hero img{width:96px;height:96px;border-radius:24px;box-shadow:0 12px 30px var(--sh);animation:fl 4s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-6px)}}
+h1{font-size:1.55rem;line-height:1.2;margin:14px 0 4px}h2{font-size:1.1rem;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 6px}.meta{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0 4px}.meta span{background:var(--soft);padding:4px 12px;border-radius:999px;font-size:.78rem;font-weight:700}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border:0;border-radius:18px;font:inherit;font-weight:800;font-size:1.08rem;text-decoration:none;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 24px rgba(31,143,78,.4);transition:transform .15s}
+.btn:active{transform:scale(.97)}.btn.alt{background:var(--soft);color:var(--fg);box-shadow:none;border:1px solid var(--bd);min-height:50px;font-size:1rem}
+.btn svg{width:24px;height:24px}.sm{font-size:.82rem;color:var(--muted);text-align:center;margin:8px 0 0}
+ol.st{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;gap:12px}ol.st li{counter-increment:s;display:flex;gap:12px;align-items:flex-start}
+ol.st li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:800;font-size:.9rem}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:10px}.feat div{background:var(--soft);border-radius:16px;padding:12px;font-size:.88rem}.feat b{display:block;font-size:1.3rem}
+details{border-top:1px solid var(--bd);padding:10px 0}details summary{cursor:pointer;font-weight:700}details p{color:var(--muted);margin:8px 0 0;font-size:.92rem}
+code{font-size:.72rem;word-break:break-all;background:var(--soft);padding:6px 8px;border-radius:8px;display:block;margin-top:6px}
+#qr{display:none;text-align:center}#qr canvas,#qr img{background:#fff;padding:10px;border-radius:16px;max-width:200px;height:auto}
+.tag{display:inline-block;background:linear-gradient(135deg,#ffd54f,#ff9f1c);color:#4a2c00;font-weight:800;font-size:.72rem;padding:3px 10px;border-radius:999px}
+footer{text-align:center;color:var(--muted);font-size:.82rem}footer a{color:inherit}
+.hide{display:none!important}
+</style></head><body><div class="orb o1"></div><div class="orb o2"></div>
+<main>
+<section class="glass hero"><img alt="Local Shops app icon" src="icon-192.png" width="96" height="96">
+<h1>Local Shops</h1><p class="sub">Order from your neighbourhood shop, from your phone.</p>
+<div class="meta"><span id="mv">Version …</span><span id="ms">Android</span><span id="md"></span></div></section>
+
+<section class="glass" id="shopc" hidden><h2>Your shop code</h2><div id="scode" style="font:800 2rem ui-monospace,monospace;letter-spacing:.12em;margin:6px 0">—</div>
+<p class="sm" id="sname"></p><p class="sm"><b>Remember this code.</b> When the app opens for the first time, type it in the box.</p>
+<a class="btn alt" id="openweb" href="index.html">Open the shop in your browser</a></section>
+
+<section class="glass" id="dl">
+<a class="btn" id="apk" href="localshops.apk" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16"/></svg>Download the app (APK)</a>
+<p class="sm" id="apknote">Free. The download starts straight away.</p>
+<div id="qr"><p class="sm" style="margin-bottom:10px">Using a computer? Scan this with your Android phone.</p><div id="qrbox"></div></div>
+<div id="ios" class="hide"><p class="sm"><b>iPhone:</b> the APK is for Android only. Use the web app below and tap Share → Add to Home Screen.</p></div>
+</section>
+
+<section class="glass"><h2>Installing the app <span class="tag">3 taps</span></h2>
+<ol class="st">
+<li><span>Tap <b>Download</b> and open the file when your phone says <i>Download complete</i>.</span></li>
+<li><span>Android asks once: <b>"For your security, your phone is not allowed to install unknown apps from this source."</b> Tap <b>Settings</b>, switch on <b>Allow from this source</b>, then press Back.</span></li>
+<li><span>Tap <b>Install</b>, then <b>Open</b>. If Play Protect shows a notice, tap <b>More details → Install anyway</b>. In the app, type your <b>shop code</b>.</span></li></ol>
+<p class="sm" style="text-align:left;margin-top:12px">Why does Android ask? It asks for every app that does not come from the Play Store. It is a one-time question for your browser. The app is signed and you can check the file below.</p></section>
+
+<section class="glass"><h2>Or install with no warning at all</h2>
+<p class="sub" style="margin-bottom:12px">The web version works like the app, and Android installs it without any "unknown source" message.</p>
+<button class="btn alt" id="pwa" type="button">Install the web app</button>
+<p class="sm" id="pwahelp">If nothing happens: open this site in Chrome, tap ⋮ (menu) and choose <b>Install app</b> or <b>Add to Home screen</b>.</p></section>
+
+<section class="glass"><h2>What you get</h2><div class="feat"><div><b>🛒</b>Easy basket and fast checkout</div><div><b>🔔</b>Live order status</div><div><b>🎁</b>Daily spin, streaks and coupons</div><div><b>⭐</b>Real reviews from verified buyers</div></div></section>
+
+<section class="glass"><h2>Questions</h2>
+<details><summary>Is it safe?</summary><p>Yes. It is the app of your local shop. It needs the internet to show products and send orders. You can compare the file's fingerprint below with the one on your phone's file manager or any checker app.</p></details>
+<details><summary>File fingerprint (SHA-256)</summary><p>Version <span id="fv">…</span>, <span id="fs"></span></p><code id="sha">…</code></details>
+<details><summary>I already have an older version</summary><p>Just download and install again. Your account and orders stay on your phone. If Android says it cannot update, uninstall the old one first once, then install this one.</p></details>
+<details><summary>Version without location</summary><p><a id="nogps" href="localshops.apk" download>Download the version without GPS</a>. Use it if you do not want the app to ever ask for location.</p></details></section>
+
+<footer><p>Local Shops</p></footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>window.PLATFORM={url:"https://klysxwowomfmjbpirrth.supabase.co",anon:"sb_publishable_Sz2Sjdtd-NnnFwXFAkI_cw_8f74hZQV"};</script>
+<script>
+(function(){
+  var m=(location.search.match(/[?&](?:s|shop)=([A-Za-z0-9]{4,24})/)||[])[1];
+  if(!m) return; var code=m.toLowerCase(), g=function(i){return document.getElementById(i)};
+  g("shopc").hidden=false; g("scode").textContent=code.toUpperCase(); g("openweb").href="index.html?s="+code;
+  try{ if(!localStorage.getItem("shopCode")) localStorage.setItem("shopCode",code); }catch(e){}
+  var P=window.PLATFORM; if(P&&P.url&&P.anon){ fetch(P.url.replace(/\/+$/,"")+"/rest/v1/rpc/shop_info",{method:"POST",headers:{apikey:P.anon,"Content-Type":"application/json"},body:JSON.stringify({p_code:code})}).then(function(r){return r.json()}).then(function(j){ if(j&&j.found) g("sname").textContent=j.name+(j.city?" · "+j.city:""); else g("sname").textContent="Check the code with the shop."; }).catch(function(){}); }
+})();
+</script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)}, ua=navigator.userAgent||"", android=/Android/i.test(ua), ios=/iPhone|iPad|iPod/i.test(ua);
+  var mb=function(n){return (n/1048576).toFixed(1)+" MB"};
+  fetch("version.json?"+Date.now()).then(function(r){return r.json()}).then(function(v){
+    $("mv").textContent="Version "+v.version; $("ms").textContent="Android · "+mb(v.size);
+    if(v.date) $("md").textContent="Updated "+new Date(v.date).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+    $("apk").href=v.apk; $("nogps").href=v.apkNoGps||"localshops.apk"; $("fv").textContent=v.version; $("fs").textContent=mb(v.size); $("sha").textContent=v.sha256;
+  }).catch(function(){ $("mv").textContent="Latest version"; $("sha").textContent="Not available"; });
+  if(ios){ $("ios").classList.remove("hide"); $("apk").classList.add("hide"); $("apknote").classList.add("hide"); }
+  if(!android&&!ios){ $("qr").style.display="block"; try{ var q=qrcode(0,"M"); q.addData(location.href.split("#")[0]); q.make(); $("qrbox").innerHTML=q.createImgTag(5,8); }catch(e){} $("apknote").textContent="You can also download the file here and send it to your phone."; }
+  if(android){ $("apk").addEventListener("click",function(){ $("apknote").textContent="Downloading… open the file from your notifications when it finishes."; }); }
+  var dp=null; addEventListener("beforeinstallprompt",function(e){ e.preventDefault(); dp=e; });
+  $("pwa").addEventListener("click",function(){ if(dp){ dp.prompt(); dp.userChoice.then(function(){ dp=null; }); } else { var h=$("pwahelp"); h.style.fontWeight="700"; h.scrollIntoView({block:"center",behavior:"smooth"}); } });
+  addEventListener("appinstalled",function(){ $("pwahelp").textContent="Installed! Open it from your home screen."; });
+  if(location.protocol.indexOf("http")===0&&"serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
+})();
+</script></body></html>
