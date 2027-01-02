@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>:root{padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px)}body{margin:0}</style>
 <title>Local Shops</title>
-fresh
+<meta name="shop-theme" content="fresh">
 <style>
 /* Layout: gradient storefront hero with offer chips, sticky search and category chips, hot-deals strip, two-column product grid with discount badges, floating basket bar, slide-up sheets. Colours come from the theme engine below. */
 :root{
@@ -4442,7 +4442,7 @@ try{ draw(); }catch(e){}
 })();
 
 /* ===== App updates: files live in the shop's Supabase Storage (bucket app-updates) ===== */
-const APP_BUILD=14, APP_VER="1.13";
+const APP_BUILD=15, APP_VER="1.14";
 (function(){
   const U=STORE.update; if(!U||!APP_BUILD) return;
   const BUCKET=U.bucket||"app-updates";
