@@ -1,0 +1,11 @@
+{
+  "version": "2.45",
+  "build": 145,
+  "date": "2027-01-02",
+  "apk": "SharmaStore.apk",
+  "size": 1017859,
+  "sha256": "089bc543383ad5bbcfa067bdba61e6b822dde3d83233637d155bb7d562d9b63b",
+  "apkNoGps": "SharmaStore-noGPS.apk",
+  "sizeNoGps": 1017549,
+  "sha256NoGps": "2af59ecd9ac157a67c286d51b8818129a2e6e6295e91a38337e732c20d76b956"
+}
