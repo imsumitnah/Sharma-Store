@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sign in</title><meta name="robots" content="noindex">
+<style>
+:root{--bg:#f4faf6;--fg:#12261b;--muted:#4f6657;--accent:#0f8f50;--line:#d9ebe0}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1713;--fg:#e8f3ec;--muted:#9bb3a5;--line:#24352b}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(500px 400px at 10% 0%,rgba(15,143,80,.25),transparent 70%),var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:20px}
+.c{width:100%;max-width:400px;background:color-mix(in srgb,var(--bg) 70%,#fff);border:1px solid var(--line);border-radius:24px;padding:28px 22px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.12)}
+h1{font-size:1.35rem;margin:6px 0 4px}p{color:var(--muted);margin:6px 0 18px}
+button,a.b{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border:0;border-radius:14px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.g{background:#fff;color:#1f1f1f;border:1px solid #dadce0;box-shadow:0 1px 3px rgba(0,0,0,.12)}.o{background:var(--accent);color:#fff}
+.e{color:#b3261e}.ok{font-size:3rem}.hide{display:none}small{display:block;color:var(--muted);margin-top:14px}
+</style></head><body><main class="c">
+<div id="v-start"><h1>Sign in to Sharma Kirana</h1><p>Use your Google account. It takes a few seconds, then you go straight back to the app.</p>
+<button class="g" id="go"><svg viewBox="0 0 48 48" width="22" height="22"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button><small>We only receive your name and email.</small></div>
+<div id="v-wait" class="hide"><h1>Signing you in…</h1><p>One moment.</p></div>
+<div id="v-done" class="hide"><div class="ok">✅</div><h1>You are signed in</h1><p>Now go back to the app. It will log you in by itself.</p>
+<a class="b o" id="open" href="#">Open the app</a><small>If the app does not open, open it yourself from your home screen.</small></div>
+<div id="v-err" class="hide"><h1 class="e">Could not sign in</h1><p id="em">Please go back to the app and try again.</p></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(function(){
+  var URL_="https://betifwyedhhzlejbwqvc.supabase.co", ANON="sb_publishable_EG49GRtOh6wai08B8PEqFw_RcnGeBv6", PKG="com.sharma.store";
+  var $=function(i){return document.getElementById(i)}, show=function(v){["start","wait","done","err"].forEach(function(x){$("v-"+x).classList.toggle("hide",x!==v)})};
+  function fail(m){ $("em").textContent=m||"Please go back to the app and try again."; show("err"); }
+  var q=new URLSearchParams(location.search).get("c"), code=null;
+  if(q&&/^[a-f0-9]{32}$/.test(q)){ try{ localStorage.setItem("glc",q); }catch(e){} history.replaceState(null,"",location.pathname); }
+  try{ code=localStorage.getItem("glc"); }catch(e){}
+  if(!window.supabase){ return fail("This page could not load. Check your internet."); }
+  var sb=window.supabase.createClient(URL_,ANON,{auth:{persistSession:true,detectSessionInUrl:true,flowType:"implicit"}});
+  $("open").onclick=function(e){ e.preventDefault(); location.href="intent://open#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package="+PKG+";end"; };
+  $("go").onclick=function(){ if(!code) return fail("This sign-in link is not valid. Open the app and tap Continue with Google again."); show("wait");
+    sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}}).then(function(r){ if(r.error) fail(r.error.message); }); };
+  function finish(session){ if(!session||!code) return false; show("wait");
+    sb.rpc("google_login_store",{p_code:code}).then(function(r){ if(r.error||r.data!==true){ fail("Sign-in could not be saved. Please try again from the app."); return; }
+      try{ localStorage.removeItem("glc"); }catch(e){} sb.auth.signOut().finally(function(){ show("done"); }); }); return true; }
+  sb.auth.getSession().then(function(r){ if(r.data&&r.data.session) finish(r.data.session); else show("start"); });
+  sb.auth.onAuthStateChange(function(ev,s){ if(ev==="SIGNED_IN"&&s) finish(s); });
+})();
+</script></body></html>
